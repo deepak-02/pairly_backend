@@ -1,4 +1,4 @@
-export const ALLOWED_GENDERS = ['Woman', 'Man', 'Non-binary'] as const;
+export const ALLOWED_GENDERS = ['Female', 'Male', 'Non-binary'] as const;
 export type Gender = (typeof ALLOWED_GENDERS)[number];
 
 export const ALLOWED_INTERESTS = [
@@ -13,6 +13,10 @@ export const ALLOWED_INTERESTS = [
   'Movies',
   'Art',
   'Cycling',
+  'Dancing',
+  'Gardening',
+  'Gaming',
+  'Badminton',
 ] as const;
 export type Interest = (typeof ALLOWED_INTERESTS)[number];
 

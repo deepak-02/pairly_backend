@@ -17,13 +17,15 @@ export async function ensureStorageDirectory(env: EnvConfig): Promise<string> {
   return dir;
 }
 
-// Resolves a safe .webp filename strictly inside the upload folder.
+// Demo portraits ship with the backend. User uploads stay in the configured directory.
 export function resolveStoragePath(env: EnvConfig, filename: string): string {
   if (!SAFE_WEBP_FILENAME.test(filename)) {
     throw AppError.validation('Invalid image reference.');
   }
 
-  const dir = getStorageDir(env);
+  const dir = filename.startsWith('demo_')
+    ? path.resolve(import.meta.dirname, '../../demo-photos')
+    : getStorageDir(env);
   const candidate = path.resolve(dir, filename);
   const expectedPrefix = dir.endsWith(path.sep) ? dir : `${dir}${path.sep}`;
   if (!candidate.startsWith(expectedPrefix)) {
