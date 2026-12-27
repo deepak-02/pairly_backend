@@ -1,0 +1,62 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isEligibleUser() {
+      return isAuthenticated()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.eligible == true
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.profileComplete == true;
+    }
+
+    // Private account and onboarding state: owner read only, server-only writes.
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow write: if false;
+
+      // Caller's own recorded accept/decline decisions: owner read only, server-only writes.
+      match /decisions/{targetUid} {
+        allow read: if isOwner(uid);
+        allow write: if false;
+      }
+    }
+
+    // Sanitized public discovery profiles: eligible active users may read active profiles only.
+    // Client queries must constrain `where('active', '==', true)`.
+    match /profiles/{profileUid} {
+      allow read: if isEligibleUser() && resource.data.active == true;
+      allow write: if false;
+    }
+
+    // Internal canonical pair coordination state: strictly server-only.
+    match /pairs/{pairId} {
+      allow read, write: if false;
+    }
+
+    // Confirmed mutual matches: eligible participants only, server-only writes.
+    // Client queries must constrain `where('participantIds', 'array-contains', request.auth.uid)`.
+    match /matches/{pairId} {
+      allow read: if isEligibleUser()
+        && request.auth.uid in resource.data.participantIds;
+      allow write: if false;
+    }
+
+    // Internal server-hosted image metadata: strictly server-only.
+    match /images/{imageId} {
+      allow read, write: if false;
+    }
+
+    // Default deny every unspecified collection or subcollection.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
